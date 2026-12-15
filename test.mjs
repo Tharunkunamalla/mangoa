@@ -24,7 +24,17 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(6500);
   page.on("pageerror", console.error);
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto(server.resolvedUrls.local[0]);
+  mkdirSync("test-output", { recursive: true });
+  const background = () =>
+    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.waitForSelector(".theme-toggle");
+  assert.equal(await background(), "rgb(21, 21, 23)");
+  await page.screenshot({ path: "test-output/dark.png" });
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page.reload();
+  assert.equal(await background(), "rgb(255, 251, 238)");
   await page.waitForSelector(".pages img");
   const coffee = page.getByRole("link", { name: "Buy me a coffee" });
   assert.equal(
@@ -56,6 +66,9 @@ try {
     "002.jpg",
   ]);
   await page.setViewportSize({ width: 375, height: 760 });
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  assert.equal(await background(), "rgb(21, 21, 23)");
+  await page.screenshot({ path: "test-output/mobile-dark.png" });
   assert(
     await page.evaluate(() => document.documentElement.scrollWidth <= 375),
   );

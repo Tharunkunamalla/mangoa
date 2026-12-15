@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import {
   BookOpen,
   Coffee,
+  Moon,
+  Sun,
   Download,
   ArrowUpRight,
   RefreshCw,
@@ -415,6 +417,18 @@ function Reader({ demo = false }) {
   );
 }
 function Site() {
+  const [dark, setDark] = useState(
+    document.documentElement.dataset.theme === "dark",
+  );
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  function toggleTheme() {
+    const theme = dark ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+    setDark(!dark);
+    try {
+      localStorage.setItem("mangoa-theme", theme);
+    } catch {}
+  }
   const file =
     location.protocol === "chrome-extension:"
       ? repo + "/raw/main/docs/mangoa.zip"
@@ -429,9 +443,19 @@ function Site() {
           <a href="#install">Installation</a>
           <a href="#faq">FAQ</a>
         </div>
-        <a className="git" href={repo}>
-          GitHub <ArrowUpRight size={18} />
-        </a>
+        <span className="nav-tools">
+          <button
+            className="theme-toggle"
+            onClick={toggleTheme}
+            title={label}
+            aria-label={label}
+          >
+            {dark ? <Sun size={21} /> : <Moon size={21} />}
+          </button>
+          <a className="git" href={repo}>
+            GitHub <ArrowUpRight size={18} />
+          </a>
+        </span>
       </nav>
       <main>
         <section className="hero">
