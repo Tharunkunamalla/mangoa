@@ -43,6 +43,19 @@ function Reader({ demo = false }) {
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
   const samples = useRef(null);
+  const [scanTab, setScanTab] = useState(null);
+  async function stopScan() {
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId: scanTab },
+        func: () => {
+          if (globalThis.mangoaScan) globalThis.mangoaScan.stop = true;
+        },
+      });
+    } catch (error) {
+      setStatus(error.message);
+    }
+  }
   const [needsAccess, setNeedsAccess] = useState(false);
   const [site, setSite] = useState("");
   async function allowSite(event) {
@@ -107,10 +120,12 @@ function Reader({ demo = false }) {
             "Open a chapter in a regular website tab and click Scan.",
           );
         try {
+          setScanTab(tab.id);
           data = (
             await chrome.scripting.executeScript({
               target: { tabId: tab.id },
               func: detect,
+              args: [true],
             })
           )[0]?.result;
         } catch (error) {
@@ -131,11 +146,15 @@ function Reader({ demo = false }) {
       setTitle(data.title);
       setPages(data.pages);
       setSelected(data.pages);
-      if (!data.pages.length)
-        setStatus("No pages found. Scroll through the chapter and scan again.");
+      if (data.warning) setStatus(data.warning);
+      else if (!data.pages.length)
+        setStatus(
+          "No pages found. Wait for the reader to load and scan again.",
+        );
     } catch (error) {
       setStatus("Scan failed. " + error.message);
     } finally {
+      setScanTab(null);
       setBusy(false);
     }
   }
@@ -191,6 +210,8 @@ function Reader({ demo = false }) {
         <Brand />
         {demo ? (
           <b className="tag">LIVE DEMO</b>
+        ) : scanTab ? (
+          <button onClick={stopScan}>Stop</button>
         ) : (
           <button disabled={busy} onClick={scan}>
             <RefreshCw size={16} />
@@ -201,8 +222,9 @@ function Reader({ demo = false }) {
       <div className="body">
         {!demo && (
           <p>
-            Scroll through the full chapter, then scan. Check the page count
-            before saving. Keep this panel open during export.
+            {scanTab
+              ? "Scrolling to load chapter pages… Keep this tab active. Mangoa will return to your reading position."
+              : "Scan automatically scrolls through the chapter. Review the pages before saving and keep this panel open during export."}
           </p>
         )}
         {!!pages.length && (
@@ -391,8 +413,8 @@ function Site() {
               manifest.json.
             </li>
             <li>
-              Open a chapter and scroll to the end so images load. Click Mangoa
-              in Extensions, review the pages and download.
+              Open a chapter. Click Mangoa in Extensions, review the pages and
+              download.
             </li>
           </ol>
         </section>
@@ -406,7 +428,7 @@ function Site() {
               ],
               [
                 "Why are some pages missing?",
-                "Scroll slowly to load every page and scan again. Some readers remove earlier images or block downloads. Check the count against the original chapter.",
+                "Keep the reader tab active while Mangoa scrolls. Slow or protected images may be missed. Check the count against the chapter and scan again if needed.",
               ],
               [
                 "Where are my files processed?",

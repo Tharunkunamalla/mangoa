@@ -1,32 +1,111 @@
 import { zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 
-export function detect() {
-  const pages = new Set();
-  for (const img of document.images) {
-    if (img.closest("header,nav,footer,aside,[hidden]")) continue;
-    const lazy = [
-      "data-src",
-      "data-lazy-src",
-      "data-original",
-      "data-url",
-      "data-cfsrc",
-    ]
-      .map((k) => img.getAttribute(k)?.trim())
-      .find(Boolean);
-    const src = lazy || img.currentSrc || img.getAttribute("src");
-    if (
-      !src ||
-      (!lazy && Math.max(img.width, img.naturalWidth) < 250) ||
-      (!lazy && Math.max(img.height, img.naturalHeight) < 240)
-    )
-      continue;
-    try {
-      const url = new URL(src, document.baseURI);
-      if (["http:", "https:"].includes(url.protocol)) pages.add(url.href);
-    } catch {}
+// Chrome serializes this function for injection, so keep its helpers inside.
+export async function detect(auto = false) {
+  const pages = new Map();
+  const root = document.scrollingElement || document.documentElement;
+  let reader = root;
+  if (auto) {
+    const candidates = new Set(
+      document.querySelectorAll('main,[role="main"],div,section,article'),
+    );
+    let best = 0;
+    for (const el of candidates) {
+      if (
+        el.clientHeight < 180 ||
+        el.scrollHeight <= el.clientHeight + 10 ||
+        el.clientWidth < 240
+      )
+        continue;
+      if (!/^(auto|scroll|overlay)$/.test(getComputedStyle(el).overflowY))
+        continue;
+      const score = el.clientWidth * el.clientHeight;
+      if (score > best && el.querySelector("img")) {
+        reader = el;
+        best = score;
+      }
+    }
   }
-  return { title: document.title || "Chapter", pages: [...pages] };
+  function collect() {
+    const offset =
+      reader.scrollTop -
+      (reader === root ? 0 : reader.getBoundingClientRect().top);
+    for (const img of document.images) {
+      if (!reader.contains(img)) continue;
+      if (img.closest("header,nav,footer,aside,[hidden]")) continue;
+      const lazy = [
+        "data-src",
+        "data-lazy-src",
+        "data-original",
+        "data-url",
+        "data-cfsrc",
+      ]
+        .map((k) => img.getAttribute(k)?.trim())
+        .find(Boolean);
+      const src = lazy || img.currentSrc || img.getAttribute("src");
+      if (
+        !src ||
+        (!lazy && Math.max(img.width, img.naturalWidth) < 250) ||
+        (!lazy && Math.max(img.height, img.naturalHeight) < 240)
+      )
+        continue;
+      try {
+        const url = new URL(src, document.baseURI);
+        if (["http:", "https:"].includes(url.protocol))
+          pages.set(url.href, offset + img.getBoundingClientRect().top);
+      } catch {}
+    }
+  }
+  let warning = "";
+  if (auto) {
+    const start = reader.scrollTop;
+    const move = (top) => reader.scrollTo({ top, behavior: "instant" });
+    const deadline = Date.now() + 180000;
+    const job = { stop: false };
+    globalThis.mangoaScan = job;
+    const url = location.href;
+    try {
+      move(0);
+      let stable = 0,
+        lastHeight = 0,
+        lastCount = 0;
+      while (true) {
+        await new Promise((resolve) => setTimeout(resolve, 230));
+        if (
+          job.stop ||
+          document.hidden ||
+          url !== location.href ||
+          Date.now() > deadline
+        ) {
+          warning = "Scan interrupted. The selection may be incomplete.";
+          break;
+        }
+        collect();
+        const height = reader.scrollHeight;
+        const bottom = reader.scrollTop + reader.clientHeight >= height - 2;
+        if (bottom && height === lastHeight && pages.size === lastCount)
+          stable++;
+        else stable = 0;
+        lastHeight = height;
+        lastCount = pages.size;
+        if (stable >= 6) break;
+        if (!bottom)
+          move(
+            reader.scrollTop +
+              Math.max(1, Math.floor(reader.clientHeight * 0.78)),
+          );
+      }
+    } finally {
+      if (url === location.href) move(start);
+      delete globalThis.mangoaScan;
+    }
+  } else collect();
+  return {
+    title: document.title || "Chapter",
+    pages: [...pages.keys()].sort((a, b) => pages.get(a) - pages.get(b)),
+    warning,
+  };
 }
 
 export async function pack(pages, format, progress) {

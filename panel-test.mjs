@@ -33,13 +33,33 @@ for (const path of [process.cwd(), zip, zip]) {
     page.on("pageerror", console.error);
     await page.goto(url);
     console.log(path, url);
-    await page.getByRole("button", { name: "Scan", exact: true }).waitFor({ timeout: 3000 });
+    await page
+      .getByRole("button", { name: "Scan", exact: true })
+      .waitFor({ timeout: 3000 });
     assert(await page.locator(".reader").isVisible());
     const reader = await ctx.newPage();
-    await reader.route("https://reader.test/**", (route) =>
+    await ctx.route("https://reader.test/*.png", (route) =>
+      route.fulfill({ path: "icon.png" }),
+    );
+    await reader.route("https://reader.test/chapter", (route) =>
       route.fulfill({
         contentType: "text/html",
-        body: '<title>Test Chapter</title><img data-src="/1.jpg"><img data-src="/2.jpg">',
+        body: `<!doctype html><title>Test Chapter</title>
+        <main style="overflow:auto;height:400px">
+        ${[1, 2, 3, 4, 5].map((n) => '<img style="display:block;width:360px;height:600px" data-page="' + n + '">').join("")}
+        </main>
+        <script>
+        const box=document.querySelector("main")
+        box.scrollTop=120
+        const observer=new IntersectionObserver(entries=>{
+          for(const entry of entries)if(entry.isIntersecting){
+            const img=entry.target
+            setTimeout(()=>img.src="/"+img.dataset.page+".png",120)
+            observer.unobserve(img)
+          }
+        },{root:box})
+        for(const img of document.images)observer.observe(img)
+        </script>`,
       }),
     );
     await reader.goto("https://reader.test/chapter");
@@ -49,8 +69,49 @@ for (const path of [process.cwd(), zip, zip]) {
       () => !!chrome.runtime.getManifest().host_permissions,
     );
     if (granted) {
-      await page.waitForSelector(".pages img", { timeout: 4000 });
-      assert.equal(await page.locator(".pages img").count(), 2);
+      await page.waitForSelector(".pages img", { timeout: 10000 });
+      assert.deepEqual(
+        await page
+          .locator(".pages img")
+          .evaluateAll((images) => images.map((i) => new URL(i.src).pathname)),
+        [1, 2, 3, 4, 5].map((n) => "/" + n + ".png"),
+      );
+      assert.equal(
+        await reader.locator("main").evaluate((el) => el.scrollTop),
+        120,
+      );
+      await reader.evaluate(() => {
+        const box = document.querySelector("main");
+        box.style.height = "auto";
+        window.scrollTo(0, 220);
+        window.reachedEnd = false;
+        window.addEventListener("scroll", () => {
+          if (
+            scrollY + innerHeight >=
+            document.documentElement.scrollHeight - 2
+          )
+            window.reachedEnd = true;
+        });
+      });
+      const rescan = () =>
+        page.evaluate(() => document.querySelector("header button").click());
+      await rescan();
+      await page.getByText("Stop", { exact: true }).waitFor({ timeout: 3000 });
+      await page.waitForSelector(".pages img", { timeout: 10000 });
+      assert.deepEqual(
+        await reader.evaluate(() => [window.reachedEnd, scrollY]),
+        [true, 220],
+      );
+      await rescan();
+      await reader.waitForFunction(() => scrollY === 0, null, {
+        timeout: 3000,
+      });
+      await page.evaluate(() =>
+        document.querySelector("header button").click(),
+      );
+      await page.getByText(/Scan interrupted/).waitFor({ timeout: 4000 });
+      assert.equal(await reader.evaluate(() => scrollY), 220);
+      console.log("Window scroll and Stop passed");
     } else {
       await page.waitForSelector("form input", { timeout: 4000 });
       if (path === zip) {
@@ -61,9 +122,12 @@ for (const path of [process.cwd(), zip, zip]) {
         writeFileSync(file, JSON.stringify(manifest));
       }
     }
-    console.log(granted ? "Detected both pages" : "Offered site access");
+    console.log(
+      granted
+        ? "Detected five lazy pages and restored scroll"
+        : "Offered site access",
+    );
   } finally {
     await ctx.close();
   }
 }
-

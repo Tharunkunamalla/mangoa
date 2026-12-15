@@ -8,7 +8,7 @@ A React side panel for saving image-based manga chapters as a single PDF or a ZI
 
 1. Extract the ZIP into a permanent folder.
 2. Go to `chrome://extensions`, enable Developer mode, click **Load unpacked** and select the folder containing manifest.json.
-3. Scroll through a chapter so its images load. Click Mangoa in the Extensions menu on that tab.
+3. Open a chapter and click Mangoa. Keep the tab active during automatic scrolling. Mangoa returns to the starting scroll position after scanning. Stop ends the scan early. Scans time out after three minutes.
 4. Check the page count and thumbnails, deselect unrelated images, choose PDF or ZIP and download. Keep the panel open until the download starts.
 
 Use only with content you have permission to save. Mangoa scans the current document in DOM order and removes duplicate URLs. It cannot guarantee completeness. It does not navigate to other pages or support canvas, frames, virtualized readers or protected images. A site may block image requests. Large chapters can exceed browser memory.
