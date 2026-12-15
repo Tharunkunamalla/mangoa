@@ -108,6 +108,7 @@ function Reader({ demo = false }) {
     [busy, setBusy] = useState(false);
   const samples = useRef(null);
   const [scanTab, setScanTab] = useState(null);
+  const [splitTall, setSplitTall] = useState(true);
   async function stopScan() {
     try {
       await chrome.scripting.executeScript({
@@ -148,7 +149,7 @@ function Reader({ demo = false }) {
       setBusy(false);
     }
   }
-  async function scan() {
+  async function scan(full = false) {
     setNeedsAccess(false);
     setStatus("");
     setBusy(true);
@@ -189,7 +190,7 @@ function Reader({ demo = false }) {
             await chrome.scripting.executeScript({
               target: { tabId: tab.id },
               func: detect,
-              args: [true],
+              args: [true, full],
             })
           )[0]?.result;
         } catch (error) {
@@ -240,8 +241,12 @@ function Reader({ demo = false }) {
         if (!(await chrome.permissions.request({ origins })))
           throw Error("Allow image host access to save the selected pages.");
       }
-      const blob = await pack(selected, format, (i) =>
-        setStatus("Preparing page " + (i + 1) + " of " + selected.length),
+      const blob = await pack(
+        selected,
+        format,
+        (i) =>
+          setStatus("Preparing page " + (i + 1) + " of " + selected.length),
+        splitTall,
       );
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
@@ -277,7 +282,7 @@ function Reader({ demo = false }) {
         ) : scanTab ? (
           <button onClick={stopScan}>Stop</button>
         ) : (
-          <button disabled={busy} onClick={scan}>
+          <button disabled={busy} onClick={() => scan()}>
             <RefreshCw size={16} />
             Scan
           </button>
@@ -287,8 +292,16 @@ function Reader({ demo = false }) {
         {!demo && (
           <p>
             {scanTab
-              ? "Scrolling to load chapter pages… Keep this tab active. Mangoa will return to your reading position."
-              : "Scan automatically scrolls through the chapter. Review the pages before saving and keep this panel open during export."}
+              ? "Checking chapter links… Mangoa scrolls if needed. Keep the reader active."
+              : "Each thumbnail is one image. A long strip can contain several screens of manga."}
+            {!busy && !needsAccess && (
+              <button
+                style={{ display: "flex", marginTop: 10 }}
+                onClick={() => scan(true)}
+              >
+                Missing images? Full scroll scan
+              </button>
+            )}
           </p>
         )}
         {!!pages.length && (
@@ -302,7 +315,7 @@ function Reader({ demo = false }) {
               />
             </label>
             <div className="row">
-              {selected.length} of {pages.length} selected
+              {selected.length} of {pages.length} images selected
               <button
                 disabled={busy}
                 onClick={() =>
@@ -353,6 +366,17 @@ function Reader({ demo = false }) {
                 </button>
               ))}
             </div>
+            {!demo && format === "pdf" && (
+              <label className="split">
+                <input
+                  type="checkbox"
+                  checked={splitTall}
+                  disabled={busy}
+                  onChange={(e) => setSplitTall(e.target.checked)}
+                />
+                Split long strips into shorter PDF pages
+              </label>
+            )}
             <button
               className="cta"
               disabled={busy || !selected.length}

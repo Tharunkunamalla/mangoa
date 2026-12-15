@@ -249,7 +249,18 @@ header {
 [role="status"] {
   margin: 14px 0 0;
 }
-input {
+.split {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.split input {
+  accent-color: #151513;
+  width: 18px;
+  height: 18px;
+}
+input:not([type="checkbox"]) {
   display: block;
   width: 100%;
   font: inherit;

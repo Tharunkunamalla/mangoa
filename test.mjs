@@ -4,7 +4,7 @@ import { unzipSync } from "fflate";
 import { readFileSync, mkdirSync } from "node:fs";
 import { PDFDocument } from "pdf-lib";
 import assert from "node:assert/strict";
-import { detect } from "./export.js";
+import { detect, pack } from "./export.js";
 const archive = unzipSync(readFileSync("docs/mangoa.zip"));
 for (const f of [
   "manifest.json",
@@ -67,6 +67,63 @@ try {
     ["/a.png", "/b.png"],
   );
   console.log("Passed packaging, PDF, ZIP, mobile width and reader detection");
+  await page.setContent(
+    Array.from(
+      { length: 45 },
+      (_, i) =>
+        `<img alt="Page ${45 - i}" height="1200" src="data:," data-src="/${45 - i}.jpg">`,
+    ).join(""),
+  );
+  await page.evaluate(() => scrollTo(0, 320));
+  const start = Date.now();
+  const links = await page.evaluate(detect, true);
+  assert.deepEqual(
+    links.pages.map((u) => new URL(u).pathname),
+    Array.from({ length: 45 }, (_, i) => "/" + (i + 1) + ".jpg"),
+  );
+  assert.equal(await page.evaluate(() => scrollY), 320);
+  console.log("45 links in", Date.now() - start, "ms");
+  await page.setContent(
+    '<main data-page-count="3"><img alt="Page 1" data-src="/1.jpg"><img alt="Page 2" data-src="/2.jpg"></main>',
+  );
+  await page.evaluate(() => {
+    setTimeout(
+      () =>
+        document
+          .querySelector("main")
+          .insertAdjacentHTML(
+            "beforeend",
+            '<img alt="Page 3" data-src="/3.jpg">',
+          ),
+      450,
+    );
+  });
+  assert.equal((await page.evaluate(detect, true)).pages.length, 3);
+  await page.setContent(
+    '<img alt="Page 1" data-src="/1.jpg"><img alt="Page 3" data-src="/3.jpg">',
+  );
+  assert.match((await page.evaluate(detect, true)).warning, /missing/);
+  const strip = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 400;
+    c.height = 3201;
+    return c.toDataURL("image/jpeg");
+  });
+  globalThis.createImageBitmap = async () => ({
+    width: 400,
+    height: 3201,
+    close() {},
+  });
+  for (const split of [true, false]) {
+    const file = await pack([strip], "pdf", () => {}, split);
+    const pdf = await PDFDocument.load(await file.arrayBuffer());
+    assert.equal(pdf.getPageCount(), split ? 6 : 1);
+    assert.equal(
+      pdf.getPages().reduce((h, p) => h + p.getHeight(), 0),
+      3201,
+    );
+  }
+  console.log("Gap warning and tall image PDF tests passed");
 } finally {
   await browser?.close();
   await server.close();
