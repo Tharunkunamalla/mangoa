@@ -28,6 +28,15 @@ try {
   await page.waitForSelector(".pages img");
   mkdirSync("test-output", { recursive: true });
   await page.screenshot({ path: "test-output/site.png" });
+  await page.locator(".comic").scrollIntoViewIfNeeded();
+  await page.waitForSelector(".comic figure:last-child.revealed");
+  await page.evaluate(async () => {
+    await Promise.all(
+      [...document.querySelectorAll(".comic img")].map((img) => img.decode()),
+    );
+    await Promise.all(document.getAnimations().map((a) => a.finished));
+  });
+  await page.locator(".comic").screenshot({ path: "test-output/comic.png" });
   async function save(type) {
     const pending = page.waitForEvent("download");
     await page.getByText("Download " + type, { exact: true }).click();

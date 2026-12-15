@@ -19,6 +19,69 @@ import { Art } from "./art";
 import { detect, pack } from "./export";
 
 const repo = "https://github.com/Tharunkunamalla/mangoa";
+function TravelStory() {
+  const comic = useRef(null);
+  useEffect(() => {
+    if (!window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          if (entry.isIntersecting) {
+            entry.target.classList.add("revealed");
+            observer.unobserve(entry.target);
+          }
+      },
+      { threshold: 0.15 },
+    );
+    for (const frame of comic.current.children) observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <section id="story" aria-labelledby="story-title">
+      <b className="eyebrow">
+        <i /> WHY DOWNLOAD?
+      </b>
+      <h2 id="story-title">
+        No signal? <em>Next page.</em>
+      </h2>
+      <div className="comic" ref={comic}>
+        {[
+          [
+            "On the train",
+            "No signal?! Right at the cliffhanger?",
+            "A passenger looks at a loading screen on his phone as the train passes through the countryside.",
+          ],
+          [
+            "Earlier at home",
+            "Wait… I saved the whole chapter with Mangoa!",
+            "At his desk, he downloads a chapter about a black cat in a yellow scarf.",
+          ],
+          [
+            "Back on board",
+            "Ha! So that’s where the cat went!",
+            "He laughs while reading the saved chapter on his phone.",
+          ],
+        ].map(([time, line, alt], index) => (
+          <figure key={time} style={{ "--beat": index }}>
+            <img src="./commute.png" loading="lazy" alt={alt} />
+            <figcaption>
+              <b>{time}</b>
+              <span>{line}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <p>
+        Before your next bus or train ride, download a chapter as a PDF on your
+        computer. Save a copy on your phone and read it offline, even in a
+        tunnel.
+      </p>
+      <a href="#demo">
+        Try a sample chapter <ArrowDown size={18} />
+      </a>
+    </section>
+  );
+}
 const panel =
   location.protocol === "chrome-extension:" &&
   location.pathname.endsWith("/panel.html");
@@ -337,6 +400,7 @@ function Site() {
         <Brand />
         <div>
           <a href="#demo">Try it</a>
+          <a href="#story">Why Mangoa?</a>
           <a href="#install">Installation</a>
           <a href="#faq">FAQ</a>
         </div>
@@ -386,6 +450,7 @@ function Site() {
             <span key={t}>✦　{t}</span>
           ))}
         </div>
+        <TravelStory />
         <section id="demo">
           <div>
             <Layers size={38} />

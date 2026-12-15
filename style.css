@@ -384,3 +384,131 @@ footer {
     overflow-wrap: anywhere;
   }
 }
+#story {
+  display: block;
+  text-align: center;
+}
+#story h2 {
+  margin: 18px 0 38px;
+}
+#story p {
+  max-width: 700px;
+  margin: 34px auto 18px;
+}
+#story > a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  border-bottom: var(--line);
+  padding-bottom: 3px;
+}
+.comic {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.comic figure {
+  margin: 0;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 0.68;
+  border: 3px solid;
+  background: white;
+  box-shadow: 5px 5px #151513;
+}
+.comic img {
+  position: absolute;
+  left: 0;
+  top: 48%;
+  width: 308%;
+  transform: translateY(-48%);
+}
+.comic figure:nth-child(2) img {
+  width: 280%;
+  left: -94%;
+}
+.comic figure:last-child img {
+  width: 342%;
+  left: -242%;
+}
+.comic figcaption b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: clamp(18px, 2vw, 26px) Bangers;
+  letter-spacing: 0.04em;
+  background: var(--gold);
+  padding: 6px 14px;
+  border: solid #151513;
+  border-width: 0 3px 3px 0;
+}
+.comic span {
+  position: absolute;
+  bottom: 4%;
+  left: 6%;
+  width: 88%;
+  background: white;
+  border: 3px solid;
+  padding: 12px 16px;
+  font-weight: 800;
+  font-size: clamp(16px, 1.55vw, 21px);
+  border-radius: 50px;
+  line-height: 1.18;
+  box-shadow: 3px 3px #151513;
+}
+.comic span:before {
+  content: "";
+  position: absolute;
+  top: -20px;
+  left: 68%;
+  width: 15px;
+  height: 21px;
+  background: white;
+  border: solid #151513;
+  border-width: 3px 0 0 3px;
+  transform: skewY(-42deg) rotate(24deg);
+}
+@media (max-width: 800px) {
+  .comic {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    max-width: 380px;
+    margin: auto;
+  }
+  .comic figure {
+    --beat: 0 !important;
+  }
+  .comic span {
+    font-size: 19px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .comic figure.revealed {
+    animation: ink-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1)
+      calc(var(--beat) * 0.32s) backwards;
+  }
+  .comic .revealed span {
+    animation: say 0.4s ease-out calc(0.38s + var(--beat) * 0.32s) backwards;
+  }
+}
+@keyframes ink-in {
+  from {
+    clip-path: polygon(0 0, 0 0, 0 0, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 210% 0, 110% 110%, 0 110%);
+  }
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.045);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
