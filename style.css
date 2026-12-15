@@ -611,4 +611,135 @@ html[data-theme="dark"] {
   outline: 3px solid #ffce29;
   outline-offset: 4px;
 }
-[data-theme="dark"] .brand svg { fill: none; }
+[data-theme="dark"] .brand svg {
+  fill: none;
+}
+#install {
+  align-items: flex-start;
+  gap: 6vw;
+}
+.guide-intro {
+  position: sticky;
+  top: 40px;
+}
+.guide-intro p {
+  max-width: 390px;
+  margin-bottom: 28px;
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  min-width: 0;
+}
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 24px 0 24px 54px;
+  font-size: 17px;
+}
+.steps li:first-child {
+  padding-top: 0;
+}
+.steps li:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: var(--gold);
+  color: #151513;
+  border: 2px solid;
+  border-radius: 50%;
+  box-shadow: 2px 2px;
+  font: 23px Bangers;
+}
+.steps h3 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  line-height: 1.35;
+}
+.steps svg {
+  vertical-align: middle;
+}
+.steps code {
+  font-size: 0.91em;
+  overflow-wrap: anywhere;
+}
+.address,
+.chrome-example,
+.chrome-example b {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.address,
+.chrome-example {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border: var(--line);
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+.address button {
+  background: var(--gold);
+  color: #151513;
+  border: 2px solid;
+  font-size: 14px;
+}
+.address button:hover {
+  box-shadow: 2px 2px;
+}
+.chrome-example {
+  font-size: 14px;
+  color: #202124;
+  background: #f4f7fc;
+}
+.chrome-example span {
+  color: #1756a7;
+  border: 1px solid #94aac7;
+  border-radius: 28px;
+  padding: 5px 12px;
+  font-weight: 600;
+}
+.chrome-example i {
+  display: block;
+  background: #1967d2;
+  border-radius: 20px;
+  padding: 3px 3px 3px 17px;
+}
+.chrome-example i:after {
+  content: "";
+  display: block;
+  width: 13px;
+  height: 13px;
+  background: white;
+  border-radius: 50%;
+}
+@media (max-width: 800px) {
+  .guide-intro {
+    position: static;
+  }
+  .steps li {
+    padding-left: 46px;
+  }
+  .steps h3 {
+    font-size: 20px;
+  }
+  .address,
+  .chrome-example {
+    padding: 9px;
+    font-size: 14px;
+  }
+  .chrome-example {
+    font-size: 12px;
+  }
+}

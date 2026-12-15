@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import {
   BookOpen,
   Coffee,
+  Copy,
+  Puzzle,
+  Pin,
   Moon,
   Sun,
   Download,
@@ -416,6 +419,90 @@ function Reader({ demo = false }) {
     </div>
   );
 }
+function InstallGuide({ file }) {
+  const [notice, setNotice] = useState("");
+  const address = "chrome://extensions";
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(address);
+      setNotice("Copied! Paste it into Chrome’s address bar.");
+    } catch {
+      setNotice("Select the address above and copy it manually.");
+    }
+  }
+  return (
+    <section id="install" aria-labelledby="guide-title">
+      <div className="guide-intro">
+        <b className="eyebrow">
+          <i /> DESKTOP CHROME 116+
+        </b>
+        <h2 id="guide-title">
+          How to use <br />
+          <em>Mangoa</em>
+        </h2>
+        <p>
+          Install the extension once, then save a chapter whenever you’re ready
+          to read offline.
+        </p>
+        <a className="cta" href={file} download>
+          <Download size={20} />
+          Download Mangoa ZIP
+        </a>
+      </div>
+      <ol className="steps">
+        <li>
+          <h3>Download and extract the ZIP</h3>
+          On Windows, right-click <strong>mangoa.zip</strong> and choose{" "}
+          <strong>Extract All</strong>. On Mac, double-click the ZIP. Keep the
+          extracted folder in a permanent location.
+        </li>
+        <li>
+          <h3>Open Chrome’s Extensions page</h3>
+          Paste this address into a new Chrome tab and press Enter.
+          <div className="address">
+            <code>{address}</code>
+            <button
+              type="button"
+              onClick={copyAddress}
+              aria-label="Copy Chrome extensions address"
+            >
+              <Copy size={16} />
+              Copy
+            </button>
+          </div>
+          <span role="status">{notice}</span>
+        </li>
+        <li>
+          <h3>Load the extracted folder</h3>
+          Turn on <strong>Developer mode</strong> at the top right, then click{" "}
+          <strong>Load unpacked</strong> at the top left.
+          <div className="chrome-example" aria-hidden="true">
+            <span>Load unpacked</span>
+            <b>
+              Developer mode <i />
+            </b>
+          </div>
+          Select the folder that directly contains <code>manifest.json</code>. A
+          Mangoa card should appear on the Extensions page.
+        </li>
+        <li>
+          <h3>Pin Mangoa and open a chapter</h3>
+          Click the puzzle piece <Puzzle size={17} /> in Chrome’s toolbar, then
+          the pin <Pin size={17} /> beside Mangoa. Open a chapter and click the
+          yellow <strong>M</strong> to start scanning. Keep that tab active.
+        </li>
+        <li>
+          <h3>Save your first chapter</h3>
+          Review the thumbnails and deselect anything extra. If images are
+          missing, try <strong>Full scroll scan</strong>. Choose{" "}
+          <strong>PDF</strong> for reading or <strong>ZIP images</strong> for
+          numbered files. Click <strong>Download</strong> and keep the panel
+          open until the download starts.
+        </li>
+      </ol>
+    </section>
+  );
+}
 function Site() {
   const [dark, setDark] = useState(
     document.documentElement.dataset.theme === "dark",
@@ -512,26 +599,7 @@ function Site() {
           </div>
           <Reader demo />
         </section>
-        <section id="install">
-          <h2>Get started</h2>
-          <ol>
-            <li>
-              <a href={file} download>
-                Download Mangoa
-              </a>{" "}
-              and extract the ZIP to a folder you’ll keep.
-            </li>
-            <li>
-              Open <code>chrome://extensions</code>, enable Developer mode and
-              choose Load unpacked. Select the extracted folder containing
-              manifest.json.
-            </li>
-            <li>
-              Open a chapter. Click Mangoa in Extensions, review the pages and
-              download.
-            </li>
-          </ol>
-        </section>
+        <InstallGuide file={file} />
         <section id="faq">
           <h2>FAQ</h2>
           <div>

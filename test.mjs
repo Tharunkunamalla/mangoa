@@ -53,6 +53,20 @@ try {
     await Promise.all(document.getAnimations().map((a) => a.finished));
   });
   await page.locator(".comic").screenshot({ path: "test-output/comic.png" });
+  await page.getByText("How to install", { exact: true }).click();
+  assert.equal(await page.locator(".steps li").count(), 5);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (value) => {
+      window.copied = value;
+    };
+  });
+  await page
+    .getByRole("button", { name: "Copy Chrome extensions address" })
+    .click();
+  assert.equal(await page.evaluate(() => window.copied), "chrome://extensions");
+  const download = page.waitForEvent("download");
+  await page.getByText("Download Mangoa ZIP").click();
+  assert.equal((await download).suggestedFilename(), "mangoa.zip");
   async function save(type) {
     const pending = page.waitForEvent("download");
     await page.getByText("Download " + type, { exact: true }).click();
@@ -69,6 +83,7 @@ try {
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   assert.equal(await background(), "rgb(21, 21, 23)");
   await page.screenshot({ path: "test-output/mobile-dark.png" });
+  await page.locator("#install").screenshot({ path: "test-output/guide.png" });
   assert(
     await page.evaluate(() => document.documentElement.scrollWidth <= 375),
   );
