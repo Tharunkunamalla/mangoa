@@ -26,6 +26,12 @@ try {
   page.on("pageerror", console.error);
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForSelector(".pages img");
+  const coffee = page.getByRole("link", { name: "Buy me a coffee" });
+  assert.equal(
+    await coffee.getAttribute("href"),
+    "https://buymeacoffee.com/tharun_0509",
+  );
+  assert.equal(await coffee.getAttribute("target"), "_blank");
   mkdirSync("test-output", { recursive: true });
   await page.screenshot({ path: "test-output/site.png" });
   await page.locator(".comic").scrollIntoViewIfNeeded();

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BookOpen,
+  Coffee,
   Download,
   ArrowUpRight,
   RefreshCw,
@@ -513,6 +514,15 @@ function Site() {
         <footer>
           <Brand />
           Only save content you have permission to download.
+          <a
+            className="cta"
+            href="https://buymeacoffee.com/tharun_0509"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Coffee size={21} aria-hidden="true" />
+            Buy me a coffee
+          </a>
         </footer>
       </main>
     </>
