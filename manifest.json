@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Mangoa",
+  "version": "1.0.0",
+  "description": "Save manga chapter images in reading order as a PDF or ZIP.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "sidePanel"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "action": {
+    "default_title": "Open Mangoa"
+  },
+  "side_panel": {
+    "default_path": "index.html?panel"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "minimum_chrome_version": "116",
+  "icons": {
+    "128": "icon.png"
+  }
+}

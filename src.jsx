@@ -1,0 +1,363 @@
+import React, { useState, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  BookOpen,
+  Download,
+  ArrowUpRight,
+  RefreshCw,
+  FileText,
+  Archive,
+  Check,
+  Plus,
+  ArrowDown,
+  Layers,
+} from "lucide-react";
+import "@fontsource-variable/outfit/index.css";
+import "@fontsource/bangers/latin.css";
+import "./style.css";
+import { Art } from "./art";
+import { detect, pack } from "./export";
+
+const repo = "https://github.com/Tharunkunamalla/mangoa";
+const panel =
+  location.protocol === "chrome-extension:" && location.search === "?panel";
+function Brand() {
+  return (
+    <a
+      className="brand"
+      href={panel ? "index.html" : "#"}
+      target={panel ? "_blank" : undefined}
+    >
+      <BookOpen size={33} strokeWidth={2.7} />
+      mangoa
+    </a>
+  );
+}
+const colors = ["#ff5946", "#97caff", "#ffc629"];
+function Reader({ demo = false }) {
+  const [pages, setPages] = useState([]),
+    [selected, setSelected] = useState([]),
+    [title, setTitle] = useState(""),
+    [format, setFormat] = useState("pdf"),
+    [status, setStatus] = useState(""),
+    [busy, setBusy] = useState(false);
+  const samples = useRef(null);
+  async function scan() {
+    setStatus("");
+    setBusy(true);
+    setPages([]);
+    setSelected([]);
+    try {
+      let data;
+      if (demo) {
+        data = {
+          title: "Midnight Courier — Ch. 01",
+          pages: [...samples.current.children].map(
+            (svg) =>
+              "data:image/svg+xml;charset=utf-8," +
+              encodeURIComponent(
+                svg.outerHTML.replace(
+                  "<svg",
+                  '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1060"',
+                ),
+              ),
+          ),
+        };
+      } else {
+        const [tab] = await chrome.tabs.query({
+          active: true,
+          currentWindow: true,
+        });
+        data = (
+          await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            func: detect,
+          })
+        )[0].result;
+      }
+      setTitle(data.title);
+      setPages(data.pages);
+      setSelected(data.pages);
+      if (!data.pages.length)
+        setStatus("No pages found. Scroll through the chapter and scan again.");
+    } catch {
+      setStatus(
+        "Open a chapter on a website and click the Mangoa toolbar icon there, then scan again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    scan();
+  }, []);
+  async function download() {
+    setBusy(true);
+    try {
+      if (!demo) {
+        const origins = [
+          ...new Set(
+            selected.map((url) => {
+              const u = new URL(url);
+              return u.protocol + "//" + u.hostname + "/*";
+            }),
+          ),
+        ];
+        if (!(await chrome.permissions.request({ origins })))
+          throw Error("Allow image host access to save the selected pages.");
+      }
+      const blob = await pack(selected, format, (i) =>
+        setStatus("Preparing page " + (i + 1) + " of " + selected.length),
+      );
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download =
+        (title
+          .replace(/[<>:"/\\|?*]/g, "-")
+          .trim()
+          .slice(0, 110) || "Chapter") +
+        "." +
+        format;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      setStatus("Download started. Check your browser downloads.");
+    } catch (e) {
+      setStatus(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="reader">
+      {demo && (
+        <div hidden ref={samples}>
+          {colors.map((color, i) => (
+            <Art key={i} id={"sample" + i} color={color} flip={i === 1} />
+          ))}
+        </div>
+      )}
+      <header>
+        <Brand />
+        {demo ? (
+          <b className="tag">LIVE DEMO</b>
+        ) : (
+          <button disabled={busy} onClick={scan}>
+            <RefreshCw size={16} />
+            Scan
+          </button>
+        )}
+      </header>
+      <div className="body">
+        {!demo && (
+          <p>
+            Scroll through the full chapter, then scan. Check the page count
+            before saving. Keep this panel open during export.
+          </p>
+        )}
+        {!!pages.length && (
+          <>
+            <label>
+              Chapter name
+              <input
+                disabled={busy}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+            <div className="row">
+              {selected.length} of {pages.length} selected
+              <button
+                disabled={busy}
+                onClick={() =>
+                  setSelected(selected.length === pages.length ? [] : pages)
+                }
+              >
+                {selected.length === pages.length ? "Clear all" : "Select all"}
+              </button>
+            </div>
+            <div className="pages">
+              {pages.map((url, i) => (
+                <button
+                  disabled={busy}
+                  key={url}
+                  aria-pressed={selected.includes(url)}
+                  onClick={() =>
+                    setSelected(
+                      selected.includes(url)
+                        ? selected.filter((u) => u !== url)
+                        : pages.filter(
+                            (u) => selected.includes(u) || u === url,
+                          ),
+                    )
+                  }
+                >
+                  <img
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    src={url}
+                    alt={"Page " + (i + 1)}
+                  />
+                  <span>{i + 1}</span>
+                  {selected.includes(url) && <Check size={20} />}
+                </button>
+              ))}
+            </div>
+            Export format
+            <div className="formats">
+              {["pdf", "zip"].map((f, i) => (
+                <button
+                  disabled={busy}
+                  key={f}
+                  aria-pressed={format === f}
+                  onClick={() => setFormat(f)}
+                >
+                  {i ? <Archive /> : <FileText />}
+                  {i ? "ZIP images" : "PDF"}
+                </button>
+              ))}
+            </div>
+            <button
+              className="cta"
+              disabled={busy || !selected.length}
+              onClick={download}
+            >
+              <Download size={19} />
+              Download {format.toUpperCase()}
+            </button>
+          </>
+        )}
+        <div role="status">{status}</div>
+      </div>
+    </div>
+  );
+}
+function Site() {
+  const file =
+    location.protocol === "chrome-extension:"
+      ? repo + "/raw/main/docs/mangoa.zip"
+      : "./mangoa.zip";
+  return (
+    <>
+      <nav>
+        <Brand />
+        <div>
+          <a href="#demo">Try it</a>
+          <a href="#install">Installation</a>
+          <a href="#faq">FAQ</a>
+        </div>
+        <a className="git" href={repo}>
+          GitHub <ArrowUpRight size={18} />
+        </a>
+      </nav>
+      <main>
+        <section className="hero">
+          <div>
+            <b className="eyebrow">
+              <i /> FREE & OPEN SOURCE
+            </b>
+            <h1>
+              Save manga.
+              <br />
+              <em>Read offline.</em>
+            </h1>
+            <p>
+              Turn a whole manga chapter into one PDF or a ZIP of numbered
+              images, right from your browser.
+            </p>
+            <div className="actions">
+              <a className="cta" href={file} download>
+                <Download size={21} />
+                Download extension
+              </a>
+              <a href="#install">
+                How to install <ArrowDown size={17} />
+              </a>
+            </div>
+            <small>Chrome 116+ · Desktop · Manual install</small>
+          </div>
+          <div className="poster">
+            <Art />
+            <strong>ニャー!</strong>
+            <b>CH. 01</b>
+          </div>
+        </section>
+        <div className="strip">
+          {[
+            "Full chapters",
+            "PDF export",
+            "ZIP images",
+            "Local processing",
+          ].map((t) => (
+            <span key={t}>✦　{t}</span>
+          ))}
+        </div>
+        <section id="demo">
+          <div>
+            <Layers size={38} />
+            <h2>Try a chapter.</h2>
+            <p>
+              Pick pages from our three-page sample, choose a format, and
+              download the result. The extension uses the same controls with
+              your reader.
+            </p>
+          </div>
+          <Reader demo />
+        </section>
+        <section id="install">
+          <h2>Get started</h2>
+          <ol>
+            <li>
+              <a href={file} download>
+                Download Mangoa
+              </a>{" "}
+              and extract the ZIP to a folder you’ll keep.
+            </li>
+            <li>
+              Open <code>chrome://extensions</code>, enable Developer mode and
+              choose Load unpacked. Select the extracted folder containing
+              manifest.json.
+            </li>
+            <li>
+              Open a chapter and scroll to the end so images load. Click Mangoa
+              in Extensions, review the pages and download.
+            </li>
+          </ol>
+        </section>
+        <section id="faq">
+          <h2>FAQ</h2>
+          <div>
+            {[
+              [
+                "Which readers work?",
+                "Use scrolling readers with standard HTTP or HTTPS images in one tab. Canvas, protected images, frames, and chapters split across URLs are unsupported. Remove unrelated images before saving.",
+              ],
+              [
+                "Why are some pages missing?",
+                "Scroll slowly to load every page and scan again. Some readers remove earlier images or block downloads. Check the count against the original chapter.",
+              ],
+              [
+                "Where are my files processed?",
+                "Mangoa fetches images directly from their hosts and builds files in browser memory. Chrome may ask for host access. Large chapters can exceed available memory.",
+              ],
+            ].map(([q, a]) => (
+              <details key={q}>
+                <summary>
+                  {q}
+                  <Plus />
+                </summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <footer>
+          <Brand />
+          Only save content you have permission to download.
+        </footer>
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(
+  panel ? <Reader /> : <Site />,
+);

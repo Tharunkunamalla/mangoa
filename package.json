@@ -1,0 +1,35 @@
+{
+  "name": "mangoa",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "vite",
+    "build": "node build.mjs",
+    "test": "node test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tharunkunamalla/mangoa.git"
+  },
+  "keywords": [],
+  "author": "",
+  "bugs": {
+    "url": "https://github.com/Tharunkunamalla/mangoa/issues"
+  },
+  "homepage": "https://github.com/Tharunkunamalla/mangoa#readme",
+  "dependencies": {
+    "@fontsource-variable/outfit": "^5.3.1",
+    "@fontsource/bangers": "^5.3.1",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.92.0",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "vite": "^7.3.8"
+  },
+  "type": "module"
+}
