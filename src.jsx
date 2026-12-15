@@ -20,7 +20,8 @@ import { detect, pack } from "./export";
 
 const repo = "https://github.com/Tharunkunamalla/mangoa";
 const panel =
-  location.protocol === "chrome-extension:" && location.search === "?panel";
+  location.protocol === "chrome-extension:" &&
+  location.pathname.endsWith("/panel.html");
 function Brand() {
   return (
     <a

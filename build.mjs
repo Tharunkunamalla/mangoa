@@ -2,6 +2,7 @@ import { build } from "vite";
 import { zipSync } from "fflate";
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 await build({ base: "./", build: { outDir: "docs" } });
+writeFileSync("docs/panel.html", readFileSync("docs/index.html"));
 const entries = {};
 for (const path of readdirSync("docs", {
   recursive: true,
@@ -11,7 +12,7 @@ for (const path of readdirSync("docs", {
     const name = (path.parentPath + "/" + path.name)
       .replaceAll("\\", "/")
       .replace(/^docs\//, "");
-    entries[name] = readFileSync("docs/" + name);
+    entries["docs/" + name] = readFileSync("docs/" + name);
   }
 }
 for (const file of ["manifest.json", "worker.js", "icon.png"])

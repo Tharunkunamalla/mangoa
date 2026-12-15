@@ -6,7 +6,13 @@ import { PDFDocument } from "pdf-lib";
 import assert from "node:assert/strict";
 import { detect } from "./export.js";
 const archive = unzipSync(readFileSync("docs/mangoa.zip"));
-for (const f of ["manifest.json", "worker.js", "index.html", "icon.png"])
+for (const f of [
+  "manifest.json",
+  "worker.js",
+  "docs/index.html",
+  "docs/panel.html",
+  "icon.png",
+])
   assert(archive[f]);
 const server = await preview({
   build: { outDir: "docs" },
@@ -50,4 +56,3 @@ try {
   await browser?.close();
   await server.close();
 }
-
