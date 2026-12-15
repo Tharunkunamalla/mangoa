@@ -43,7 +43,36 @@ function Reader({ demo = false }) {
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
   const samples = useRef(null);
+  const [needsAccess, setNeedsAccess] = useState(false);
+  const [site, setSite] = useState("");
+  async function allowSite(event) {
+    event.preventDefault();
+    let origin;
+    try {
+      const url = new URL(site.trim());
+      if (!["http:", "https:"].includes(url.protocol)) throw Error();
+      origin = url.protocol + "//" + url.hostname + "/*";
+    } catch {
+      setStatus(
+        "Paste the full chapter address starting with https:// or http://.",
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      if (await chrome.permissions.request({ origins: [origin] })) await scan();
+      else
+        setStatus(
+          "Access declined. Click the yellow M in the toolbar on the chapter tab for temporary access.",
+        );
+    } catch (error) {
+      setStatus(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function scan() {
+    setNeedsAccess(false);
     setStatus("");
     setBusy(true);
     setPages([]);
@@ -69,22 +98,43 @@ function Reader({ demo = false }) {
           active: true,
           currentWindow: true,
         });
-        data = (
-          await chrome.scripting.executeScript({
-            target: { tabId: tab.id },
-            func: detect,
-          })
-        )[0].result;
+        if (!tab?.id)
+          throw Error(
+            "No active tab found. Focus the chapter tab and try again.",
+          );
+        if (tab.url && !/^https?:/.test(tab.url))
+          throw Error(
+            "Open a chapter in a regular website tab and click Scan.",
+          );
+        try {
+          data = (
+            await chrome.scripting.executeScript({
+              target: { tabId: tab.id },
+              func: detect,
+            })
+          )[0]?.result;
+        } catch (error) {
+          if (
+            !tab.url ||
+            /cannot access|permission|not allowed/i.test(error.message)
+          ) {
+            setNeedsAccess(true);
+            setSite(tab.url ? new URL(tab.url).origin : "");
+          }
+          throw error;
+        }
+        if (!data?.pages)
+          throw Error(
+            "The reader returned no scan result. Refresh the chapter and try again.",
+          );
       }
       setTitle(data.title);
       setPages(data.pages);
       setSelected(data.pages);
       if (!data.pages.length)
         setStatus("No pages found. Scroll through the chapter and scan again.");
-    } catch {
-      setStatus(
-        "Open a chapter on a website and click the Mangoa toolbar icon there, then scan again.",
-      );
+    } catch (error) {
+      setStatus("Scan failed. " + error.message);
     } finally {
       setBusy(false);
     }
@@ -226,6 +276,28 @@ function Reader({ demo = false }) {
               Download {format.toUpperCase()}
             </button>
           </>
+        )}
+        {needsAccess && (
+          <form onSubmit={allowSite}>
+            <p>
+              Click the yellow M in the browser toolbar on this chapter, then
+              scan again. For ongoing access, paste the chapter address below.
+              Mangoa requests access only to that site.
+            </p>
+            <label>
+              Chapter address
+              <input
+                type="url"
+                required
+                placeholder="https://example.com/chapter"
+                value={site}
+                onChange={(e) => setSite(e.target.value)}
+              />
+            </label>
+            <button disabled={busy} className="cta">
+              Allow site and scan
+            </button>
+          </form>
         )}
         <div role="status">{status}</div>
       </div>
