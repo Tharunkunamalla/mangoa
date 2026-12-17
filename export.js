@@ -7,6 +7,13 @@ export async function detect(auto = false, full = false) {
   const numbered = new Map();
   let expected = 0;
   const weeb = /^(www\.)?weebcentral\.com$/.test(location.hostname);
+  const mangaReader = document
+    .querySelector("#chapter-reader img.mgr-page[alt*=', page ' i]")
+    ?.closest("#chapter-reader");
+  const isStrip = (img) =>
+    mangaReader.contains(img) &&
+    img.matches("img.mgr-page") &&
+    /, page \d+$/i.test(img.alt.trim());
   function source(img) {
     for (const key of [
       "data-src",
@@ -41,9 +48,10 @@ export async function detect(auto = false, full = false) {
       if (total > 0 && total <= 10000) expected = Math.max(expected, total);
     }
     for (const img of document.images) {
-      const match = img.alt
-        .trim()
-        .match(/^page\s*#?\s*(\d+)(?:\s*(?:of|\/)\s*(\d+))?$/i);
+      if (mangaReader && !isStrip(img)) continue;
+      const match = mangaReader
+        ? img.alt.trim().match(/, page (\d+)$/i)
+        : img.alt.trim().match(/^page\s*#?\s*(\d+)(?:\s*(?:of|\/)\s*(\d+))?$/i);
       const n = Number(match?.[1] || img.dataset.pageNumber);
       if (!Number.isInteger(n) || n < 1 || n > 10000) continue;
       expected = Math.max(expected, n, Number(match?.[2]) || 0);
@@ -105,6 +113,7 @@ export async function detect(auto = false, full = false) {
       reader.scrollTop -
       (reader === root ? 0 : reader.getBoundingClientRect().top);
     for (const img of document.images) {
+      if (mangaReader && !isStrip(img)) continue;
       if (!reader.contains(img)) continue;
       if (img.closest("header,nav,footer,aside,[hidden]")) continue;
       const lazy = [
@@ -118,7 +127,10 @@ export async function detect(auto = false, full = false) {
         .find(Boolean);
       const src = source(img);
       const marked =
-        lazy || /^page\s*#?\s*\d+/i.test(img.alt) || img.dataset.pageNumber;
+        mangaReader ||
+        lazy ||
+        /^page\s*#?\s*\d+/i.test(img.alt) ||
+        img.dataset.pageNumber;
       if (
         !src ||
         (!marked && Math.max(img.width, img.naturalWidth) < 250) ||

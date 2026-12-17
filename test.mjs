@@ -131,6 +131,21 @@ try {
     '<img alt="Page 1" data-src="/1.jpg"><img alt="Page 3" data-src="/3.jpg">',
   );
   assert.match((await page.evaluate(detect, true)).warning, /missing/);
+  await page.setContent(`
+    <div id="chapter-reader">
+      <img class="mgr-page" alt="Chapter 384, page 1" src="/0.jpg">
+      <img class="mgr-page" alt="Chapter 384, page 2" src="/1.jpg">
+      <img class="mgr-page" alt="Mgeko credits" src="/credits.png" width="900" height="500">
+    </div>
+    <img src="/cover.jpg" width="400" height="600">`);
+  for (const auto of [false, true]) {
+    assert.deepEqual(
+      (await page.evaluate(detect, auto)).pages.map(
+        (url) => new URL(url).pathname,
+      ),
+      ["/0.jpg", "/1.jpg"],
+    );
+  }
   const strip = await page.evaluate(() => {
     const c = document.createElement("canvas");
     c.width = 400;
