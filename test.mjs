@@ -42,6 +42,15 @@ try {
     "https://buymeacoffee.com/tharun_0509",
   );
   assert.equal(await coffee.getAttribute("target"), "_blank");
+  const report = page.locator("#faq .issue-report");
+  await report.locator("summary").click();
+  const draft = new URL(await report.getByRole("link").getAttribute("href"));
+  assert.equal(draft.protocol, "mailto:");
+  assert.equal(draft.pathname, "tharunkunamalla7@gmail.com");
+  assert.match(draft.searchParams.get("subject"), /Website/);
+  assert.match(draft.searchParams.get("body"), /Steps to reproduce/);
+  await report.locator("summary").click();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   mkdirSync("test-output", { recursive: true });
   await page.screenshot({ path: "test-output/site.png" });
   await page.locator(".comic").scrollIntoViewIfNeeded();

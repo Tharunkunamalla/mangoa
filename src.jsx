@@ -17,6 +17,7 @@ import {
   Plus,
   ArrowDown,
   Layers,
+  Mail,
 } from "lucide-react";
 import "@fontsource-variable/outfit/index.css";
 import "@fontsource/bangers/latin.css";
@@ -25,6 +26,38 @@ import { Art } from "./art";
 import { detect, pack } from "./export";
 
 const repo = "https://github.com/Tharunkunamalla/mangoa";
+function IssueReport() {
+  const email = "tharunkunamalla7@gmail.com";
+  const subject = "Mangoa issue — " + (panel ? "Chrome extension" : "Website");
+  const body = [
+    "What went wrong?",
+    "",
+    "Steps to reproduce:",
+    "",
+    "Reader site or public chapter link (optional):",
+    "",
+    "Browser and device:",
+  ].join("\r\n");
+  return (
+    <details className="issue-report">
+      <summary>
+        <Mail size={19} aria-hidden="true" /> Report an issue
+        <Plus size={19} aria-hidden="true" />
+      </summary>
+      <p>
+        Describe what happened and how to reproduce it. Leave out passwords and
+        private links.
+      </p>
+      <a
+        className="cta"
+        href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
+      >
+        Open email draft <ArrowUpRight size={18} aria-hidden="true" />
+      </a>
+      <small>Or email {email}</small>
+    </details>
+  );
+}
 function TravelStory() {
   const comic = useRef(null);
   useEffect(() => {
@@ -415,6 +448,7 @@ function Reader({ demo = false }) {
           </form>
         )}
         <div role="status">{status}</div>
+        {!demo && <IssueReport />}
       </div>
     </div>
   );
@@ -625,6 +659,7 @@ function Site() {
                 <p>{a}</p>
               </details>
             ))}
+            <IssueReport />
           </div>
         </section>
         <footer>

@@ -389,6 +389,27 @@ summary {
 #faq {
   background: white;
 }
+.issue-report summary {
+  justify-content: flex-start;
+  gap: 9px;
+}
+.issue-report summary svg:last-child {
+  margin-left: auto;
+}
+.issue-report[open] summary svg:last-child {
+  transform: rotate(45deg);
+}
+.issue-report small {
+  display: block;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.reader .issue-report {
+  font-size: 16px;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
 footer {
   font-size: 14px;
 }
