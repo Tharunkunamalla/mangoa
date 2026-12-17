@@ -1,15 +1,31 @@
 # Mangoa
 
-A React side panel for saving image-based manga chapters as a single PDF or a ZIP of numbered images.
+Mangoa is a Chrome extension that saves manga chapters as a single PDF or a ZIP of numbered images for offline reading.
 
-[Download the extension](https://github.com/Tharunkunamalla/mangoa/raw/main/docs/mangoa.zip)
+[Download the extension](https://github.com/Tharunkunamalla/mangoa/raw/main/docs/mangoa.zip) · [Try a sample chapter](https://mangoa-jade.vercel.app/#demo) · [Report an issue](https://mangoa-jade.vercel.app/#report)
+
+[![Mangoa homepage with the black cat mascot and the Download extension button](screenshots/homepage.png)](https://mangoa-jade.vercel.app/)
 
 ## Install in desktop Chrome 116+
 
 1. Extract the ZIP into a permanent folder.
 2. Go to `chrome://extensions`, enable Developer mode, click **Load unpacked** and select the folder containing manifest.json.
 3. Open a chapter and click Mangoa. Keep the tab active during automatic scrolling. Mangoa returns to the starting scroll position after scanning. Stop ends the scan early. Scans time out after three minutes.
-4. Check the page count and thumbnails, deselect unrelated images, choose PDF or ZIP and download. Keep the panel open until the download starts.
+4. Check the thumbnails, deselect unrelated images, choose PDF or ZIP and download. Keep the panel open until the download starts.
+
+**Seeing only a few images?** Some readers store a chapter as long strips. Leave **Split long strips into shorter PDF pages** enabled to turn each tall image into several pages.
+
+## Read offline
+
+Save the PDF to your phone before you leave home so you can keep reading when the signal drops.
+
+![Three-panel comic showing a reader losing signal on a train, remembering the chapter saved at home, and finishing it offline](screenshots/offline-reading.png)
+
+## Updates
+
+Starting with v1.0.7, Mangoa checks for new releases when the panel opens and every six hours while it stays open. Click **Update available**, extract the ZIP into your existing Mangoa folder, then click **Reload** on Mangoa at `chrome://extensions`.
+
+## Reader compatibility
 
 Use only with content you have permission to save. Mangoa scans the current document in DOM order and removes duplicate URLs. It cannot guarantee completeness. It does not navigate to other pages or support canvas, frames, virtualized readers or protected images. A site may block image requests. Large chapters can exceed browser memory.
 
