@@ -24,6 +24,7 @@ import "@fontsource/bangers/latin.css";
 import "./style.css";
 import { Art } from "./art";
 import { detect, pack } from "./export";
+import { version } from "./manifest.json";
 
 const repo = "https://github.com/Tharunkunamalla/mangoa";
 const reportKey = "2a9ee07e-f8c4-4382-ad5a-245639a136e4";
@@ -568,6 +569,7 @@ function InstallGuide({ file }) {
           <Download size={20} />
           Download Mangoa ZIP
         </a>
+        <small>Version {version} · Chrome desktop</small>
       </div>
       <ol className="steps">
         <li>
@@ -638,8 +640,8 @@ function Site() {
   }
   const file =
     location.protocol === "chrome-extension:"
-      ? repo + "/raw/main/docs/mangoa.zip"
-      : "./mangoa.zip";
+      ? "https://mangoa-jade.vercel.app/mangoa.zip"
+      : `./mangoa.zip?v=${version}`;
   return (
     <>
       <nav>
@@ -688,7 +690,7 @@ function Site() {
                 How to install <ArrowDown size={17} />
               </a>
             </div>
-            <small>Chrome 116+ · Desktop · Manual install</small>
+            <small>Mangoa v{version} · Chrome 116+ · Manual install</small>
           </div>
           <div className="poster">
             <Art />

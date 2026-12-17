@@ -30,6 +30,23 @@ try {
   const background = () =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await page.waitForSelector(".theme-toggle");
+  const version = JSON.parse(
+    Buffer.from(archive["manifest.json"]).toString(),
+  ).version;
+  assert.equal(
+    version,
+    JSON.parse(readFileSync("manifest.json", "utf8")).version,
+  );
+  const downloads = page.locator("a[download]");
+  assert.equal(await downloads.count(), 2);
+  for (const link of await downloads.all()) {
+    assert.equal(await link.getAttribute("href"), "./mangoa.zip?v=" + version);
+    assert.ok(
+      (await link.locator("xpath=ancestor::section[1]").innerText()).includes(
+        version,
+      ),
+    );
+  }
   assert.equal(await background(), "rgb(21, 21, 23)");
   await page.screenshot({ path: "test-output/dark.png" });
   await page.getByRole("button", { name: "Switch to light mode" }).click();
