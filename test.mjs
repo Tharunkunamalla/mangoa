@@ -61,9 +61,11 @@ try {
   assert.equal(await coffee.getAttribute("target"), "_blank");
   const report = page.locator("#faq .issue-report");
   await report.locator("summary").click();
+  await report.getByText("Scanning", { exact: true }).click();
   let attempts = 0;
   await page.route("https://api.web3forms.com/submit", (route) => {
     const data = route.request().postDataJSON();
+    assert.match(data.subject, /Scanning/);
     assert.equal(data.message, "Missing images");
     assert.equal(data.email, "reader@example.com");
     assert.ok(data.access_key);
@@ -118,6 +120,24 @@ try {
   await page.setViewportSize({ width: 375, height: 760 });
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   assert.equal(await background(), "rgb(21, 21, 23)");
+  const deepLink = await browser.newPage({
+    viewport: { width: 375, height: 760 },
+  });
+  await deepLink.goto(server.resolvedUrls.local[0] + "#report");
+  await deepLink.locator("#report textarea").waitFor();
+  await deepLink.evaluate(() => document.fonts.ready.then(() => true));
+  assert(
+    await deepLink.evaluate(() => {
+      const top = document.querySelector("#report").getBoundingClientRect().top;
+      return (
+        top >= 0 &&
+        top < 100 &&
+        document.documentElement.scrollWidth <= innerWidth
+      );
+    }),
+  );
+  await deepLink.screenshot({ path: "test-output/report-mobile.png" });
+  await deepLink.close();
   await page.screenshot({ path: "test-output/mobile-dark.png" });
   await page.locator("#install").screenshot({ path: "test-output/guide.png" });
   assert(

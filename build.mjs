@@ -18,4 +18,6 @@ for (const path of readdirSync("docs", {
 for (const file of ["manifest.json", "worker.js", "icon.png"])
   entries[file] = readFileSync(file);
 writeFileSync("docs/mangoa.zip", zipSync(entries));
+const { version } = JSON.parse(readFileSync("manifest.json", "utf8"));
+writeFileSync("docs/release.json", JSON.stringify({ version }) + "\n");
 writeFileSync("docs/.nojekyll", "");

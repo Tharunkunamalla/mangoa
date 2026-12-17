@@ -335,7 +335,7 @@ header {
   width: 18px;
   height: 18px;
 }
-input:not([type="checkbox"]) {
+input:not([type="checkbox"], [type="radio"]) {
   display: block;
   width: 100%;
   font: inherit;
@@ -436,16 +436,117 @@ summary {
 .issue-report[open] summary svg:last-child {
   transform: rotate(45deg);
 }
-.issue-report small {
-  display: block;
-  margin-top: 16px;
+.update-notice p {
+  margin: 12px 0 20px;
+  line-height: 1.45;
   overflow-wrap: anywhere;
-  user-select: text;
 }
-.reader .issue-report {
-  font-size: 16px;
-  border-bottom: 0;
-  padding-bottom: 0;
+.issue-report {
+  margin: 24px 5px 0 0;
+  scroll-margin-top: 24px;
+  border: var(--line);
+  border-radius: 16px;
+  box-shadow: 5px 5px #151513;
+  padding: 0;
+  background: #fffbee;
+}
+.issue-report summary {
+  padding: 16px 20px;
+  background: var(--gold);
+  color: #151513;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 21px;
+}
+.issue-report[open] summary {
+  border-radius: 14px 14px 0 0;
+  border-bottom: 2px solid #151513;
+}
+.issue-report form,
+.issue-report .report-success {
+  padding: clamp(14px, 3vw, 26px);
+}
+.issue-report fieldset {
+  padding: 0;
+  font-weight: 650;
+}
+.issue-report .topics {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.topics legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.topics label {
+  position: relative;
+  cursor: pointer;
+}
+.topics input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.topics span,
+.optional {
+  display: inline-block;
+  font-size: 14px;
+  padding: 5px 12px;
+  border: 1px solid #898678;
+  border-radius: 30px;
+}
+.topics input:checked + span {
+  background: #151513;
+  color: #fffbee;
+  border-color: #151513;
+}
+.topics input:focus-visible + span {
+  outline: 3px solid #d18100;
+  outline-offset: 2px;
+}
+.issue-report .optional {
+  border: 0;
+  padding: 0 4px;
+  font-weight: 400;
+}
+.issue-report :is(textarea, input[type="email"]) {
+  font-weight: 400;
+  border-width: 1px;
+  border-color: #898678;
+  border-radius: 10px;
+}
+.issue-report :is(textarea, input[type="email"]):focus {
+  outline: 3px solid var(--gold);
+  outline-offset: 1px;
+}
+.issue-report fieldset p {
+  font-weight: 400;
+  margin: 0 0 16px;
+}
+.issue-report .cta {
+  width: 100%;
+  padding: 13px;
+}
+.issue-report .report-success {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  margin: 0;
+}
+[data-theme="dark"] .issue-report {
+  background: #252529;
+}
+[data-theme="dark"] .issue-report textarea {
+  background: #303035;
+  color: #fffbee;
+}
+[data-theme="dark"] .topics input:checked + span {
+  background: var(--gold);
+  color: #151513;
 }
 footer {
   font-size: 14px;

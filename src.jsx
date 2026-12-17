@@ -18,6 +18,7 @@ import {
   ArrowDown,
   Layers,
   Mail,
+  Send,
 } from "lucide-react";
 import "@fontsource-variable/outfit/index.css";
 import "@fontsource/bangers/latin.css";
@@ -27,6 +28,58 @@ import { detect, pack } from "./export";
 import { version } from "./manifest.json";
 
 const repo = "https://github.com/Tharunkunamalla/mangoa";
+const website = "https://mangoa-jade.vercel.app";
+function UpdateNotice() {
+  const [latest, setLatest] = useState("");
+  useEffect(() => {
+    async function check() {
+      try {
+        const response = await fetch(website + "/release.json", {
+          cache: "no-store",
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!response.ok) return;
+        const { version: remote } = await response.json();
+        if (
+          typeof remote !== "string" ||
+          !/^\d{1,5}(\.\d{1,5}){0,3}$/.test(remote)
+        )
+          return;
+        const installed = version.split(".").map(Number);
+        const parts = remote.split(".").map(Number);
+        const diff = [0, 1, 2, 3]
+          .map((i) => (parts[i] || 0) - (installed[i] || 0))
+          .find(Boolean);
+        setLatest(diff > 0 ? remote : "");
+      } catch {
+        // Offline readers can still use the installed version.
+      }
+    }
+    check();
+    const timer = setInterval(check, 6 * 60 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+  if (!latest) return null;
+  return (
+    <div className="update-notice">
+      <a
+        className="cta"
+        href={website + "/mangoa.zip?v=" + latest}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <Download size={18} /> Update available · v{latest}
+      </a>
+      <p>
+        Download and extract the ZIP into your Mangoa folder, replacing the old
+        files. Then click Reload on Mangoa at{" "}
+        <strong>chrome://extensions</strong>.
+      </p>
+    </div>
+  );
+}
 const reportKey = "2a9ee07e-f8c4-4382-ad5a-245639a136e4";
 function ReportForm() {
   const [state, setState] = useState("idle");
@@ -46,7 +99,7 @@ function ReportForm() {
         },
         body: JSON.stringify({
           access_key: reportKey,
-          subject: "Mangoa issue report",
+          subject: "Mangoa issue · " + fields.topic,
           message: fields.message.trim(),
           ...(fields.email && { email: fields.email }),
         }),
@@ -61,10 +114,28 @@ function ReportForm() {
     }
   }
   if (state === "sent")
-    return <p role="status">Thanks! Your report was submitted.</p>;
+    return (
+      <div className="report-success" role="status">
+        <Check size={22} /> Thanks! Your report was submitted.
+      </div>
+    );
   return (
     <form onSubmit={send}>
       <fieldset disabled={state === "sending"}>
+        <fieldset className="topics">
+          <legend>Where did you run into trouble?</legend>
+          {["Scanning", "PDF / ZIP", "Installation", "Other"].map((topic) => (
+            <label key={topic}>
+              <input
+                type="radio"
+                name="topic"
+                value={topic}
+                defaultChecked={topic === "Other"}
+              />
+              <span>{topic}</span>
+            </label>
+          ))}
+        </fieldset>
         <label>
           What went wrong?
           <textarea
@@ -72,14 +143,15 @@ function ReportForm() {
             required
             rows={4}
             maxLength={4000}
-            placeholder="What did you try, and what happened? Include the reader site if relevant."
+            placeholder="For example, the scan stops halfway through a chapter. Include the reader site if helpful."
           />
         </label>
         <label>
-          Reply email (optional)
+          Reply email <span className="optional">Optional</span>
           <input
             name="email"
             type="email"
+            placeholder="you@example.com"
             autoComplete="email"
             maxLength={254}
           />
@@ -91,11 +163,9 @@ function ReportForm() {
           tabIndex={-1}
           autoComplete="off"
         />
-        <p>
-          Web3Forms sends your report to Mangoa. Leave out passwords and private
-          links.
-        </p>
+        <p>Leave out passwords and private links.</p>
         <button className="cta" type="submit">
+          <Send size={18} aria-hidden="true" />
           {state === "sending" ? "Sending…" : "Send report"}
         </button>
       </fieldset>
@@ -108,11 +178,28 @@ function ReportForm() {
   );
 }
 function IssueReport() {
+  const report = useRef(null);
+  useEffect(() => {
+    if (!report.current) return;
+    function reveal() {
+      if (location.hash !== "#report" || !report.current) return;
+      report.current.open = true;
+      report.current.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+    reveal();
+    document.fonts.ready.then(reveal);
+    window.addEventListener("load", reveal);
+    window.addEventListener("hashchange", reveal);
+    return () => {
+      window.removeEventListener("load", reveal);
+      window.removeEventListener("hashchange", reveal);
+    };
+  }, []);
   if (location.protocol === "chrome-extension:")
     return (
       <a
         className="report-link"
-        href="https://mangoa-jade.vercel.app/#report"
+        href={website + "/#report"}
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -121,11 +208,7 @@ function IssueReport() {
       </a>
     );
   return (
-    <details
-      className="issue-report"
-      id="report"
-      open={location.hash === "#report"}
-    >
+    <details className="issue-report" id="report" ref={report}>
       <summary>
         <Mail size={19} aria-hidden="true" /> Report an issue
         <Plus size={19} aria-hidden="true" />
@@ -403,6 +486,7 @@ function Reader({ demo = false }) {
         )}
       </header>
       <div className="body">
+        {!demo && <UpdateNotice />}
         {!demo && (
           <p>
             {scanTab
