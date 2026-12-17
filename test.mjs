@@ -44,11 +44,21 @@ try {
   assert.equal(await coffee.getAttribute("target"), "_blank");
   const report = page.locator("#faq .issue-report");
   await report.locator("summary").click();
-  const draft = new URL(await report.getByRole("link").getAttribute("href"));
-  assert.equal(draft.protocol, "mailto:");
-  assert.equal(draft.pathname, "tharunkunamalla7@gmail.com");
-  assert.match(draft.searchParams.get("subject"), /Website/);
-  assert.match(draft.searchParams.get("body"), /Steps to reproduce/);
+  let attempts = 0;
+  await page.route("https://api.web3forms.com/submit", (route) => {
+    const data = route.request().postDataJSON();
+    assert.equal(data.message, "Missing images");
+    assert.equal(data.email, "reader@example.com");
+    assert.ok(data.access_key);
+    return route.fulfill({ json: { success: ++attempts === 2 } });
+  });
+  await report.locator("textarea").fill("Missing images");
+  await report.locator("input[type=email]").fill("reader@example.com");
+  await report.getByText("Send report").click();
+  await report.getByText(/confirm delivery/).waitFor();
+  assert.equal(await report.locator("textarea").inputValue(), "Missing images");
+  await report.getByText("Send report").click();
+  await report.getByText(/report was submitted/).waitFor();
   await report.locator("summary").click();
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   mkdirSync("test-output", { recursive: true });

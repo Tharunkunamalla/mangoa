@@ -1,3 +1,40 @@
+.reader .strip-note {
+  padding: 10px 12px;
+  margin: 6px 0 12px;
+  border-left: 4px solid var(--gold);
+  background: #ffce2924;
+  border-radius: 5px;
+  line-height: 1.4;
+}
+.report-link {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 20px;
+}
+.issue-report fieldset {
+  border: 0;
+  padding: 16px 0 6px;
+  margin: 0;
+  min-width: 0;
+  font-size: 16px;
+}
+.issue-report textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+  padding: 11px;
+  border: var(--line);
+  border-radius: 7px;
+  margin: 7px 0 16px;
+  resize: vertical;
+}
+.issue-report fieldset p {
+  font-size: 15px;
+}
+.issue-report [role="status"] {
+  overflow-wrap: anywhere;
+}
 * {
   box-sizing: border-box;
 }

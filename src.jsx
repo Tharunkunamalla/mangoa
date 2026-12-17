@@ -26,35 +26,110 @@ import { Art } from "./art";
 import { detect, pack } from "./export";
 
 const repo = "https://github.com/Tharunkunamalla/mangoa";
-function IssueReport() {
-  const email = "tharunkunamalla7@gmail.com";
-  const subject = "Mangoa issue — " + (panel ? "Chrome extension" : "Website");
-  const body = [
-    "What went wrong?",
-    "",
-    "Steps to reproduce:",
-    "",
-    "Reader site or public chapter link (optional):",
-    "",
-    "Browser and device:",
-  ].join("\r\n");
+const reportKey = "2a9ee07e-f8c4-4382-ad5a-245639a136e4";
+function ReportForm() {
+  const [state, setState] = useState("idle");
+  async function send(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = Object.fromEntries(new FormData(form));
+    if (fields.botcheck || state === "sending") return;
+    if (!fields.message.trim()) return setState("empty");
+    setState("sending");
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: reportKey,
+          subject: "Mangoa issue report",
+          message: fields.message.trim(),
+          ...(fields.email && { email: fields.email }),
+        }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok || (await response.json()).success !== true)
+        throw Error();
+      form.reset();
+      setState("sent");
+    } catch {
+      setState("failed");
+    }
+  }
+  if (state === "sent")
+    return <p role="status">Thanks! Your report was submitted.</p>;
   return (
-    <details className="issue-report">
+    <form onSubmit={send}>
+      <fieldset disabled={state === "sending"}>
+        <label>
+          What went wrong?
+          <textarea
+            name="message"
+            required
+            rows={4}
+            maxLength={4000}
+            placeholder="What did you try, and what happened? Include the reader site if relevant."
+          />
+        </label>
+        <label>
+          Reply email (optional)
+          <input
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+          />
+        </label>
+        <input
+          type="checkbox"
+          name="botcheck"
+          hidden
+          tabIndex={-1}
+          autoComplete="off"
+        />
+        <p>
+          Web3Forms sends your report to Mangoa. Leave out passwords and private
+          links.
+        </p>
+        <button className="cta" type="submit">
+          {state === "sending" ? "Sending…" : "Send report"}
+        </button>
+      </fieldset>
+      <div role="status">
+        {state === "empty" && "Please describe the issue."}
+        {state === "failed" &&
+          "We couldn’t confirm delivery. Your text is still here. Try again or email tharunkunamalla7@gmail.com."}
+      </div>
+    </form>
+  );
+}
+function IssueReport() {
+  if (location.protocol === "chrome-extension:")
+    return (
+      <a
+        className="report-link"
+        href="https://mangoa-jade.vercel.app/#report"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <Mail size={18} aria-hidden="true" /> Report an issue{" "}
+        <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
+    );
+  return (
+    <details
+      className="issue-report"
+      id="report"
+      open={location.hash === "#report"}
+    >
       <summary>
         <Mail size={19} aria-hidden="true" /> Report an issue
         <Plus size={19} aria-hidden="true" />
       </summary>
-      <p>
-        Describe what happened and how to reproduce it. Leave out passwords and
-        private links.
-      </p>
-      <a
-        className="cta"
-        href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
-      >
-        Open email draft <ArrowUpRight size={18} aria-hidden="true" />
-      </a>
-      <small>Or email {email}</small>
+      <ReportForm />
     </details>
   );
 }
@@ -363,6 +438,17 @@ function Reader({ demo = false }) {
                 {selected.length === pages.length ? "Clear all" : "Select all"}
               </button>
             </div>
+            {!demo && pages.length < 10 && (
+              <p className="strip-note" role="note">
+                <strong>Image count and PDF page count can differ.</strong> One
+                long image can hold many panels.{" "}
+                {format === "zip"
+                  ? "The ZIP keeps each selected image at full length."
+                  : splitTall
+                    ? "Mangoa splits long strips across PDF pages and keeps the full height of each selected image."
+                    : "Turn on splitting below to spread long images across shorter PDF pages."}
+              </p>
+            )}
             <div className="pages">
               {pages.map((url, i) => (
                 <button
